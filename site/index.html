@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-only. Part of Clearsill. No scripts, cookies or outside requests. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearsill, a careful cleanup utility for Mac</title>
+<meta name="description" content="Clearsill is a free, native macOS cleanup utility. It shows you every file first, and only ever uses the Trash.">
+<meta property="og:title" content="Clearsill">
+<meta property="og:description" content="A free, native macOS cleanup utility that shows you every file first.">
+<meta property="og:image" content="https://clearsill.pages.dev/images/overview.jpg">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="images/icon.png" width="36" height="36" alt="">Clearsill</a>
+  <nav><a href="#tools">Tools</a><a href="#safety">Safety</a><a href="#credits">Credits</a><a href="https://github.com/Dalexen/Clearsill">GitHub</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>See it all.<br>Then clear it out.</h1>
+    <p>Clearsill finds the caches, old builds and leftovers filling your Mac, shows you each one, and moves only what you choose to the Trash.</p>
+    <div class="actions" id="download">
+      <a class="button" href="https://github.com/Dalexen/Clearsill/releases/latest/download/Clearsill-Apple-Silicon.dmg">Download for Apple silicon</a>
+      <a class="button quiet" href="https://github.com/Dalexen/Clearsill/releases/latest/download/Clearsill-Intel.dmg">Download for Intel</a>
+    </div>
+    <p class="small">Free and open source. macOS 14 or later. <a href="#first-open">Read this before you first open it.</a></p>
+    <figure class="window"><img src="images/overview.jpg" width="1060" height="700" alt="The Overview screen: a ring showing 186 GB available, and the results of three scans"></figure>
+    <div class="sill" aria-hidden="true"></div>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Every item says what it is</h2>
+      <p>You see where each file lives, what happens if it goes, and a grade: Safe, Review or Personal. In Junk, only Safe items are selected for you.</p>
+      <p>If an app is open, its files stay put until you quit it.</p>
+    </div>
+    <figure><img src="images/junk.jpg" width="1060" height="700" loading="lazy" alt="The Junk screen, listing caches with their sizes and grades"></figure>
+  </section>
+
+  <section class="split flip">
+    <div>
+      <h2>Find where the space went</h2>
+      <p>The Storage Map draws a folder in proportion to the space it uses. Click an area to look inside it.</p>
+    </div>
+    <figure><img src="images/storage-map.jpg" width="1060" height="700" loading="lazy" alt="The Storage Map, with a large area for Library and smaller ones for other folders"></figure>
+  </section>
+
+  <section id="tools">
+    <h2>What’s inside</h2>
+    <dl>
+      <div><dt>Junk</dt><dd>App and browser caches, developer files, logs and old installers.</dd></div>
+      <div><dt>Project Builds</dt><dd>Dependencies and build folders of projects you haven’t touched in a month.</dd></div>
+      <div><dt>Uninstaller</dt><dd>An app, together with the files it created.</dd></div>
+      <div><dt>Leftovers</dt><dd>Files of apps that are no longer installed.</dd></div>
+      <div><dt>Large Files</dt><dd>The biggest of your own files, largest first.</dd></div>
+      <div><dt>Duplicates</dt><dd>Files with identical content. One copy is always kept.</dd></div>
+      <div><dt>Startup Items</dt><dd>What starts by itself, and what points to a missing program.</dd></div>
+      <div><dt>Memory</dt><dd>What each app really uses, counting its helpers.</dd></div>
+      <div><dt>Maintenance</dt><dd>Cleanup commands of Xcode, Homebrew, CocoaPods and Quick Look.</dd></div>
+      <div><dt>History</dt><dd>Everything you moved to the Trash, with a button to put it back.</dd></div>
+    </dl>
+  </section>
+
+  <section id="safety">
+    <h2>Built to leave things alone</h2>
+    <ul class="rules">
+      <li><strong>It uses the Trash.</strong> You can put items back until you empty it. Maintenance commands are the exception, and say so before they run.</li>
+      <li><strong>It works from a list.</strong> Junk can only come from known locations, which anyone can read in the source code.</li>
+      <li><strong>It looks twice.</strong> A file that changed after the scan, or is reached through a link, stays where it is.</li>
+      <li><strong>It stays offline.</strong> Clearsill makes no network connections.</li>
+    </ul>
+    <p><a href="https://github.com/Dalexen/Clearsill/blob/main/docs/SAFETY.md">Read every rule, and its limits</a></p>
+  </section>
+
+  <section id="first-open" class="note">
+    <h2>Opening it the first time</h2>
+    <p>This build is not notarized by Apple, so macOS will say it can’t verify Clearsill. To open it anyway:</p>
+    <ol>
+      <li>Drag Clearsill to Applications, open it, and click <b>Done</b>.</li>
+      <li>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li>
+      <li>Scroll down and click <b>Open Anyway</b>.</li>
+    </ol>
+    <p>You can also <a href="https://github.com/Dalexen/Clearsill#build-it-yourself">build it from source</a>.</p>
+  </section>
+
+  <section id="credits">
+    <h2>Built on the work of others</h2>
+    <p>Clearsill adapts code and data from these projects, and is grateful to the people behind them.</p>
+    <ul class="credits">
+      <li><a href="https://github.com/Lunarion31/Sweep">Lunarion31/Sweep</a> <span>GPL-3.0</span></li>
+      <li><a href="https://github.com/tw93/Mole">tw93/Mole</a> <span>GPL-3.0</span></li>
+      <li><a href="https://github.com/iliyami/MacSai">iliyami/MacSai</a> <span>BSD 3-Clause</span></li>
+      <li><a href="https://github.com/yagcioglutoprak/dusty">yagcioglutoprak/dusty</a> <span>MIT</span></li>
+      <li><a href="https://github.com/Alyetama/Sweep">Alyetama/Sweep</a> <span>MIT</span></li>
+      <li><a href="https://github.com/momenbasel/PureMac">momenbasel/PureMac</a> <span>MIT</span></li>
+      <li><a href="https://github.com/yellowstudio-labs/mintify-app">yellowstudio-labs/mintify-app</a> <span>MIT</span></li>
+      <li><a href="https://github.com/HeminWon/CleanMyMac">HeminWon/CleanMyMac</a> <span>MIT</span></li>
+      <li><a href="https://github.com/mythkiven/MacBroom">mythkiven/MacBroom</a> <span>Ideas only</span></li>
+    </ul>
+    <p><a href="https://github.com/Dalexen/Clearsill/blob/main/THIRD_PARTY_NOTICES.md">See what came from each project</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>Clearsill is free software under the <a href="https://github.com/Dalexen/Clearsill/blob/main/LICENSE">GNU GPL, version 3</a>, and comes with no warranty. It is not affiliated with the projects above, with Apple, or with MacPaw’s CleanMyMac.</p>
+</footer>
+</body>
+</html>
