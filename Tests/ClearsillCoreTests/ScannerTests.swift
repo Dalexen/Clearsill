@@ -44,6 +44,18 @@ import Testing
         #expect(items.count == expected.count)
     }
 
+    @Test func breakdownCountsEverythingOnce() async throws {
+        let text = String(repeating: "x", count: 100_000)
+        for path in ["Documents/a", "Desktop/b", "Downloads/c", "Movies/d", ".npm/e", "Library/Developer/f",
+                     "Library/Caches/g", "Code/h", "Applications/A.app/i"] { try home.file(path, text) }
+        var sizes: [StorageCategory: Int64] = [:]
+        for await (category, size) in StorageBreakdown.measure(home.locations) { sizes[category] = size }
+        #expect(sizes.count == StorageCategory.allCases.count)
+        #expect(sizes.values.allSatisfy { $0 >= 100_000 })
+        #expect(sizes[.documents]! >= 200_000 && sizes[.developer]! >= 200_000 && sizes[.appData]! < 200_000)
+        #expect(sizes.values.reduce(0, +) <= FileWalker.size(of: home.path))
+    }
+
     @Test func installersMustBeOld() async throws {
         try home.file("Downloads/new.dmg")
         try home.file("Downloads/old.dmg", daysOld: 40)

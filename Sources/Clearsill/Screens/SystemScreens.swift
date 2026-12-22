@@ -14,10 +14,11 @@ struct StartupScreen: View {
     @State private var report: RemovalReport?
 
     var body: some View {
-        List(items) { item in
-            StartupRow(item: item) { pending = item }
+        ScreenColumn {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                StartupRow(item: item) { pending = item }.card(padding: 14).entrance(index)
+            }
         }
-        .listStyle(.inset)
         .overlay {
             if items.isEmpty {
                 ContentUnavailableView("No Startup Items", systemImage: "power",
@@ -58,15 +59,16 @@ struct StartupRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: item.isOrphaned ? "exclamationmark.triangle.fill" : "power")
-                .foregroundStyle(item.isOrphaned ? .orange : .secondary).frame(width: 22)
+                .foregroundStyle(item.isOrphaned ? .primary : .secondary).frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.label)
                 Text(item.isOrphaned ? "Its program is missing: \(item.program ?? "")" : item.kind.rawValue)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer()
-            Button("Show in Finder") { reveal(item.path) }.glassButton()
-            if item.isRemovable { Button("Remove…", action: remove).glassButton() }
+            Button("Show in Finder", systemImage: "magnifyingglass") { reveal(item.path) }
+                .labelStyle(.iconOnly).buttonStyle(OutlineButtonStyle()).help("Show in Finder")
+            if item.isRemovable { Button("Remove…", action: remove).buttonStyle(OutlineButtonStyle()) }
         }
         .padding(.vertical, 4)
     }
@@ -78,22 +80,34 @@ struct StartupRow: View {
 struct MemoryScreen: View {
     @State private var usage: MemoryUsage?
     @State private var apps: [AppMemory] = []
+    /// Bundle paths of the open apps that can be asked to quit.
+    @State private var quittable: Set<String> = []
     @State private var pending: AppMemory?
 
     var body: some View {
-        List {
-            if let usage { MemoryBar(usage: usage).listRowSeparator(.hidden) }
-            Section("Open Apps") {
-                ForEach(apps) { app in MemoryRow(app: app) { pending = app } }
+        ScreenColumn {
+            if let usage {
+                MemoryPanel(usage: usage).entrance()
+                VStack(spacing: 0) {
+                    ForEach(apps) { app in
+                        if app.id != apps.first?.id { Divider().overlay(Theme.line).padding(.leading, 36) }
+                        MemoryRow(app: app, fraction: Double(app.bytes) / Double(max(1, apps.first?.bytes ?? 1)),
+                                  canQuit: quittable.contains(app.bundlePath)) { pending = app }
+                    }
+                }
+                .card()
+                .entrance(1)
             }
         }
-        .listStyle(.inset)
         .task {
             while !Task.isCancelled {
                 let sample = await Task.detached { (MemoryUsage.current(), AppMemory.current()) }.value
-                usage = sample.0
+                quittable = Set(sample.1.prefix(40).filter { runningApp($0) != nil }.map(\.bundlePath))
+                // Only the summary is animated: rolling the digits of every row
+                // would use more of the processor than most of the apps listed.
+                withAnimation(.smooth(duration: 0.4)) { usage = sample.0 }
                 apps = Array(sample.1.prefix(40))
-                try? await Task.sleep(for: .seconds(3))
+                try? await Task.sleep(for: .seconds(5))
             }
         }
         .confirmationDialog("Quit “\(pending?.name ?? "")”?", isPresented: Binding { pending != nil } set: { if !$0 { pending = nil } },
@@ -113,42 +127,65 @@ struct MemoryScreen: View {
     }
 }
 
-struct MemoryBar: View {
+/// Memory by purpose. Each colour is explained in the legend below the chart.
+struct MemoryPanel: View {
     let usage: MemoryUsage
+    @State private var highlight: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("\(usage.used.formatted(.byteCount(style: .memory))) in use").font(.title2.weight(.semibold))
-                Spacer()
-                Text("of \(usage.total.formatted(.byteCount(style: .memory)))").foregroundStyle(.secondary)
+        let parts: [(name: String, bytes: Int64)] = [
+            ("Apps", Int64(usage.app)), ("System", Int64(usage.wired)), ("Compressed", Int64(usage.compressed)),
+        ]
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .lastTextBaseline) {
+                Text(usage.used.formatted(.byteCount(style: .memory)))
+                    .font(.system(size: 44, weight: .semibold)).fontWidth(.expanded).monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("in use of \(usage.total.formatted(.byteCount(style: .memory)))").font(.title3).foregroundStyle(.secondary)
             }
-            ProgressView(value: usage.fraction)
-            Text("""
-                Apps \(usage.app.formatted(.byteCount(style: .memory))), system \(usage.wired.formatted(.byteCount(style: .memory))), \
-                compressed \(usage.compressed.formatted(.byteCount(style: .memory))). macOS uses spare memory to speed things up, \
-                so a high figure is not a problem by itself.
-                """).font(.caption).foregroundStyle(.secondary)
+            DotField(segments: parts.enumerated().map { slot, part in
+                DotSegment(id: part.name, color: Theme.color(slot), fraction: Double(part.bytes) / Double(max(1, usage.total)))
+            }, rows: 7, highlight: highlight)
+            HStack(spacing: 26) {
+                ForEach(Array(parts.enumerated()), id: \.element.name) { slot, part in
+                    LegendRow(title: part.name, color: Theme.color(slot), value: part.bytes.formatted(.byteCount(style: .memory)))
+                        .onHover { if $0 { highlight = part.name } else if highlight == part.name { highlight = nil } }
+                }
+            }
+            Text("macOS uses spare memory to speed things up, so a high figure is not a problem by itself.")
+                .font(.caption).foregroundStyle(.secondary)
         }
-        .padding(.vertical, 12)
+        .card(padding: 22)
     }
 }
 
 struct MemoryRow: View {
     let app: AppMemory
+    /// Memory compared with the app that uses the most.
+    let fraction: Double
+    let canQuit: Bool
     let quit: () -> Void
+
+    /// Kept, because the figures change every few seconds and the icon does not.
+    @State private var icon: NSImage?
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: app.bundlePath)).resizable().frame(width: 26, height: 26)
+            Group { if let icon { Image(nsImage: icon).resizable() } else { Color.clear } }.frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(app.name)
                 Text("\(counted(app.processCount, "process"))").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            DotMeter(fraction: fraction, color: Theme.color(0))
             Text(app.bytes.formatted(.byteCount(style: .memory))).monospacedDigit().foregroundStyle(.secondary)
-            if runningApp(app) != nil { Button("Quit…", action: quit).glassButton() }
+                .frame(width: 80, alignment: .trailing)
+            Button("Quit…", action: quit).buttonStyle(OutlineButtonStyle())
+                .opacity(canQuit ? 1 : 0).disabled(!canQuit).accessibilityHidden(!canQuit)
         }
+        .padding(.vertical, 7)
+        .hoverHighlight()
+        .onAppear { icon = NSWorkspace.shared.icon(forFile: app.bundlePath) }
     }
 }
 
@@ -157,15 +194,14 @@ struct MemoryRow: View {
 /// Housekeeping carried out by other tools on this Mac.
 struct MaintenanceScreen: View {
     var body: some View {
-        List {
-            Section {
-                ForEach(MaintenanceTask.all) { MaintenanceRow(task: $0) }
-            } footer: {
-                Text("These run the command shown. Unlike the rest of Clearsill, they do not use the Trash and can’t be undone.")
-                    .font(.caption).foregroundStyle(.secondary)
+        ScreenColumn {
+            Label("These run the command shown. Unlike the rest of Clearsill, they do not use the Trash and can’t be undone.",
+                  systemImage: "exclamationmark.triangle")
+                .font(.callout).foregroundStyle(.secondary).entrance()
+            ForEach(Array(MaintenanceTask.all.enumerated()), id: \.element.id) { index, task in
+                MaintenanceRow(task: task).card().entrance(index + 1)
             }
         }
-        .listStyle(.inset)
     }
 }
 
@@ -177,7 +213,7 @@ struct MaintenanceRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: task.symbol).font(.title3).foregroundStyle(.tint).frame(width: 28)
+            Image(systemName: task.symbol).font(.title3).frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title).font(.headline)
                 Text(task.detail).font(.callout).foregroundStyle(.secondary)
@@ -187,13 +223,12 @@ struct MaintenanceRow: View {
                           systemImage: result.status == 0 ? "checkmark.circle" : "exclamationmark.triangle")
                         .font(.caption)
                 }
+                if isRunning { DotField(segments: [], rows: 2, pitch: 8, isScanning: true).padding(.top, 6) }
             }
             Spacer()
-            if isRunning { ProgressView().controlSize(.small) }
             Button(task.tool == nil ? "Not Installed" : "Run…") { isConfirming = true }
-                .glassButton().disabled(task.tool == nil || isRunning)
+                .buttonStyle(OutlineButtonStyle()).disabled(task.tool == nil || isRunning)
         }
-        .padding(.vertical, 8)
         .confirmationDialog("\(task.title)?", isPresented: $isConfirming) {
             Button("Run", role: .destructive) {
                 Task {
@@ -214,31 +249,11 @@ struct HistoryScreen: View {
     @State private var message: String?
 
     var body: some View {
-        List(records) { record in
-            DisclosureGroup {
-                ForEach(record.items) { item in
-                    HStack {
-                        Text(Locations.current.abbreviate(item.originalPath)).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Text(item.size.byteText).monospacedDigit()
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(record.source).font(.headline)
-                        Text("\(record.date.formatted(date: .abbreviated, time: .shortened)), \(counted(record.items.count, "item"))")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(record.size.byteText).monospacedDigit()
-                    Button("Put Back") { Task { await restore(record) } }.glassButton()
-                }
-                .padding(.vertical, 4)
+        ScreenColumn {
+            ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
+                HistoryPanel(record: record) { Task { await restore(record) } }.card().entrance(index)
             }
         }
-        .listStyle(.inset)
         .overlay {
             if records.isEmpty {
                 ContentUnavailableView("No History", systemImage: "clock.arrow.circlepath",
@@ -258,6 +273,51 @@ struct HistoryScreen: View {
                 message = "\(left.count) could not be put back. The Trash may have been emptied, or a new item may be in the original place."
             }
         } catch { message = error.localizedDescription }
-        records = await History().records()
+        let updated = await History().records()
+        withAnimation(.smooth) { records = updated }
+    }
+}
+
+/// One removal, which opens to show its items.
+struct HistoryPanel: View {
+    let record: RemovalRecord
+    let restore: () -> Void
+    @State private var isOpen = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Button { withAnimation(.spring(duration: 0.35, bounce: 0.15)) { isOpen.toggle() } } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "chevron.right").font(.callout.weight(.semibold))
+                            .rotationEffect(.degrees(isOpen ? 90 : 0))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(record.source).font(.headline)
+                            Text("\(record.date.formatted(date: .abbreviated, time: .shortened)), \(counted(record.items.count, "item"))")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text(record.size.byteText).font(.title3.weight(.semibold)).monospacedDigit()
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(isOpen ? "Open" : "Closed")
+                Button("Put Back", action: restore).buttonStyle(OutlineButtonStyle())
+            }
+            if isOpen {
+                LazyVStack(spacing: 6) {
+                    ForEach(record.items) { item in
+                        HStack {
+                            Text(Locations.current.abbreviate(item.originalPath)).lineLimit(1).truncationMode(.middle)
+                            Spacer()
+                            Text(item.size.byteText).monospacedDigit()
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
     }
 }

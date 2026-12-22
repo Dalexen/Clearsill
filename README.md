@@ -7,10 +7,15 @@
   <a href="THIRD_PARTY_NOTICES.md"><b>Credits</b></a>
 </p>
 
-![The Overview screen, with free space and the results of three scans](site/images/overview.jpg)
+<picture>
+  <source srcset="site/images/overview-light.webp" media="(prefers-color-scheme: light)">
+  <img src="site/images/overview-dark.webp" alt="The Overview screen: a grid of coloured dots showing what fills the disk, and the results of three scans">
+</picture>
 
 Clearsill is written in Swift and SwiftUI. It uses Liquid Glass on macOS 26 and
-later, and standard materials on macOS 14 and 15. It makes no network connections.
+later, and standard materials on macOS 14 and 15. The interface is black and white, and
+colour is kept for the charts. It follows Reduce Motion, and has a light and a dark
+appearance. It makes no network connections.
 
 ## Download
 

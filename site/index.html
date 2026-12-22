@@ -8,7 +8,7 @@
 <meta name="description" content="Clearsill is a free, native macOS cleanup utility. It shows you every file first, and only ever uses the Trash.">
 <meta property="og:title" content="Clearsill">
 <meta property="og:description" content="A free, native macOS cleanup utility that shows you every file first.">
-<meta property="og:image" content="https://clearsill.pages.dev/images/overview.jpg">
+<meta property="og:image" content="https://clearsill.pages.dev/images/overview-dark.png">
 <link rel="icon" href="images/icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -27,25 +27,38 @@
       <a class="button quiet" href="https://github.com/Dalexen/Clearsill/releases/latest/download/Clearsill-Intel.dmg">Download for Intel</a>
     </div>
     <p class="small">Free and open source. macOS 14 or later. <a href="#first-open">Read this before you first open it.</a></p>
-    <figure class="window"><img src="images/overview.jpg" width="1060" height="700" alt="The Overview screen: a ring showing 186 GB available, and the results of three scans"></figure>
-    <div class="sill" aria-hidden="true"></div>
+    <div class="dots" aria-hidden="true"><i></i></div>
+    <figure>
+      <picture>
+        <source srcset="images/overview-light.webp" media="(prefers-color-scheme: light)">
+        <img src="images/overview-dark.webp" width="1600" height="1057" alt="The Overview screen: a grid of coloured dots showing what fills the disk, with a legend and the results of three scans">
+      </picture>
+    </figure>
   </section>
 
   <section class="split">
     <div>
       <h2>Every item says what it is</h2>
       <p>You see where each file lives, what happens if it goes, and a grade: Safe, Review or Personal. In Junk, only Safe items are selected for you.</p>
-      <p>If an app is open, its files stay put until you quit it.</p>
+      <p>Solid dots are selected. Faint dots stay. If an app is open, its files stay put until you quit it.</p>
     </div>
-    <figure><img src="images/junk.jpg" width="1060" height="700" loading="lazy" alt="The Junk screen, listing caches with their sizes and grades"></figure>
+    <figure><img src="images/junk.webp" width="1600" height="1057" loading="lazy" alt="The Junk screen: a dot chart of what was found, above a list of caches with their sizes and grades"></figure>
   </section>
 
   <section class="split flip">
     <div>
+      <h2>Watch it go</h2>
+      <p>What you clean falls away in the colours of the chart, and the rest closes up behind it. With Reduce Motion on, everything simply changes in place.</p>
+    </div>
+    <figure><img src="images/cleaning.webp" width="1600" height="1057" loading="lazy" alt="Coloured dots falling from the chart just after files were moved to the Trash"></figure>
+  </section>
+
+  <section class="split">
+    <div>
       <h2>Find where the space went</h2>
       <p>The Storage Map draws a folder in proportion to the space it uses. Click an area to look inside it.</p>
     </div>
-    <figure><img src="images/storage-map.jpg" width="1060" height="700" loading="lazy" alt="The Storage Map, with a large area for Library and smaller ones for other folders"></figure>
+    <figure><img src="images/storage-map.webp" width="1600" height="1057" loading="lazy" alt="The Storage Map, with a large area for Library and smaller ones for other folders"></figure>
   </section>
 
   <section id="tools">

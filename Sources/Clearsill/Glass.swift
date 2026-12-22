@@ -16,20 +16,10 @@ extension View {
         if #available(macOS 26.0, *) {
             glassEffect(.regular.tint(tint), in: shape)
         } else {
-            background(tint.map { AnyShapeStyle($0.opacity(0.18)) } ?? AnyShapeStyle(.clear), in: shape)
+            background(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.clear), in: shape)
                 .background(.regularMaterial, in: shape)
                 .overlay(shape.strokeBorder(.separator))
                 .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-        }
-    }
-
-    /// The main action of a screen.
-    @ViewBuilder
-    func prominentGlassButton() -> some View {
-        if #available(macOS 26.0, *) {
-            buttonStyle(.glassProminent).controlSize(.large)
-        } else {
-            buttonStyle(.borderedProminent).controlSize(.large)
         }
     }
 
@@ -55,19 +45,5 @@ struct GlassGroup<Content: View>: View {
         } else {
             content
         }
-    }
-}
-
-/// The soft wash of colour behind the Overview, which gives the glass something
-/// to bend.
-struct SkyBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        let strength = colorScheme == .dark ? 0.35 : 0.5
-        LinearGradient(colors: [.cyan.opacity(strength), .blue.opacity(strength * 0.55), .orange.opacity(strength * 0.4)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-            .background(.background)
-            .ignoresSafeArea()
     }
 }

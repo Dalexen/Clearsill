@@ -21,9 +21,10 @@ public struct VolumeSpace: Hashable, Sendable {
     public var used: Int64 { max(0, total - available) }
 
     public static func current(for locations: Locations = .current) -> VolumeSpace? {
-        // A stand-in home folder gets made-up figures, so that screenshots do not
+        // A stand-in home folder gets a small made-up disk, so that its files show in
+        // the chart, and so that screenshots do not
         // reveal anything about the Mac they were taken on.
-        if locations.isSandboxed { return VolumeSpace(total: 500_000_000_000, available: 186_400_000_000) }
+        if locations.isSandboxed { return VolumeSpace(total: 2_000_000_000, available: 780_000_000) }
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? locations.home.resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity,

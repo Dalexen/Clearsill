@@ -36,6 +36,12 @@ A `ScanItem` carries the scope that justified listing it. Scanners check it agai
 - **`CommandRunner` starts all other programs**, by absolute path and without a shell.
 - **Liquid Glass is in `Glass.swift`** together with its fallback. It is used for
   floating controls, not for lists.
+- **Colour means data.** Surfaces, buttons and text use the black and white of
+  `Theme.swift`. The chart colours there are in a fixed order, chosen to stay apart with
+  common colour blindness. Past the eighth, a series is grey.
+- **Charts are a `DotField`**, which redraws only while something moves. Always give the
+  same figures as text beside it, because it is hidden from VoiceOver.
+- **Motion respects Reduce Motion.** Use `entrance()` for content that appears.
 - **Adapted code names its origin** in the file header. Keep those headers, and update
   `THIRD_PARTY_NOTICES.md` when adding to them.
 

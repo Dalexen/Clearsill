@@ -8,19 +8,22 @@ import SwiftUI
 struct ClearsillApp: App {
     @State private var model = AppModel()
     @AppStorage(Preference.showsMenuBarItem) private var showsMenuBarItem = true
+    @AppStorage(Preference.appearance) private var appearance = Appearance.system
 
     var body: some Scene {
         Window("Clearsill", id: "main") {
             MainView()
                 .environment(model)
-                .frame(minWidth: 860, minHeight: 560)
+                .frame(minWidth: 900, minHeight: 600)
+                .tint(.primary)
+                .preferredColorScheme(appearance.colorScheme)
         }
-        .defaultSize(width: 1060, height: 700)
+        .defaultSize(width: 1120, height: 760)
 
-        Settings { SettingsView() }
+        Settings { SettingsView().tint(.primary).preferredColorScheme(appearance.colorScheme) }
 
-        MenuBarExtra("Clearsill", systemImage: "window.vertical.open", isInserted: $showsMenuBarItem) {
-            MenuBarView()
+        MenuBarExtra("Clearsill", systemImage: "circle.grid.3x3.fill", isInserted: $showsMenuBarItem) {
+            MenuBarView().tint(.primary).preferredColorScheme(appearance.colorScheme)
         }
         .menuBarExtraStyle(.window)
     }
@@ -81,8 +84,11 @@ final class AppModel {
     /// The tool on screen. `-screen <name>` on the command line picks the first.
     var tool: Tool = UserDefaults.standard.string(forKey: "screen").flatMap(Tool.init) ?? .overview
     var space = VolumeSpace.current()
+    /// Sizes by category from the latest measurement, kept between launches.
+    private(set) var breakdown: [StorageCategory: Int64] = AppModel.savedBreakdown
+    private(set) var isMeasuring = false
 
-    let junk = ReviewModel(source: "Junk", selectsSafeItems: true) {
+    let junk = ReviewModel(source: "Junk", suggestion: .safeItems) {
         await JunkScanner(exclusions: Preference.exclusions).scanCatalog()
     }
     let projects = ReviewModel(source: "Project Builds") {
@@ -100,6 +106,38 @@ final class AppModel {
     }
 
     func refreshSpace() { space = VolumeSpace.current() }
+
+    /// The three scans shown on the Overview.
+    var overviewReviews: [ReviewModel] { [junk, projects, leftovers] }
+    var isScanning: Bool { isMeasuring || overviewReviews.contains(where: \.isBusy) }
+
+    /// Runs the Overview scans and measures storage by category.
+    func scanAll() async {
+        guard !isScanning else { return }
+        refreshSpace()
+        await withTaskGroup(of: Void.self) { group in
+            for review in overviewReviews { group.addTask { await review.scan() } }
+            group.addTask { await self.measure() }
+        }
+    }
+
+    private func measure() async {
+        isMeasuring = true
+        breakdown = [:]
+        for await (category, size) in StorageBreakdown.measure() { breakdown[category] = size }
+        isMeasuring = false
+        guard !Locations.current.isSandboxed else { return }
+        let saved = Dictionary(uniqueKeysWithValues: breakdown.map { ($0.key.rawValue, Int($0.value)) })
+        UserDefaults.standard.set(saved, forKey: Preference.breakdown)
+    }
+
+    static var savedBreakdown: [StorageCategory: Int64] {
+        guard !Locations.current.isSandboxed else { return [:] }
+        let saved = UserDefaults.standard.dictionary(forKey: Preference.breakdown) as? [String: Int] ?? [:]
+        return Dictionary(uniqueKeysWithValues: saved.compactMap { key, value in
+            StorageCategory(rawValue: key).map { ($0, Int64(value)) }
+        })
+    }
 }
 
 /// Names and values of the app's settings.
@@ -108,6 +146,8 @@ enum Preference {
     static let excludedFolders = "excludedFolders"
     static let projectAgeInDays = "projectAgeInDays"
     static let largeFileMegabytes = "largeFileMegabytes"
+    static let appearance = "appearance"
+    static let breakdown = "storageBreakdown"
 
     static var exclusions: [String] {
         get { UserDefaults.standard.stringArray(forKey: excludedFolders) ?? [] }

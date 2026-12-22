@@ -22,7 +22,7 @@ with Clearsill should be reported to Clearsill, not to them.
 
 ### What was used
 
-- **Lunarion31/Sweep**: `ProjectFolder.swift` is derived from `Sources/SweepCore/ProjectFolders.swift`: the project kinds, folder names and required manifests. Reorganised as a rule table and moved to another file walker.
+- **Lunarion31/Sweep**: `ProjectFolder.swift` is derived from `Sources/SweepCore/ProjectFolders.swift`: the project kinds, folder names and required manifests. Reorganised as a rule table and moved to another file walker. The black and white interface with charts made of cells was inspired by the look of Sweep; that code, in `DotField.swift` and `Theme.swift`, was written for Clearsill.
 - **tw93/Mole**: The security vendor identifiers in `ProtectedApps.swift` are from `lib/core/app_protection_data.sh`. Translated from shell to Swift and shortened. “Mole” is a trademark of its project; Clearsill is not affiliated with it.
 - **iliyami/MacSai**: `Treemap.swift` is derived from `Sources/MacCleanKit/SquarifiedTreemap.swift`. The resolved-path check in `SafetyPolicy.swift` follows the approach of `SafetyGuard.swift`.
 - **yagcioglutoprak/dusty**: The locations in `CleanupCatalog.swift` are based on `CleanupTargetRegistry.swift`. The allowlist approach in `SafetyPolicy.swift` follows `SafetyValidator.swift`, and grouping memory by app follows `AppMemory.swift`.

@@ -59,7 +59,9 @@ struct AppList: View {
             }
             .padding(.vertical, 2)
         }
-        .overlay { if isLoading { ProgressView("Measuring apps…") } }
+        .scrollContentBackground(.hidden)
+        .tint(Color.gray)
+        .overlay { if isLoading { DotLoader(title: "Measuring apps…") } }
     }
 }
 
@@ -72,7 +74,7 @@ struct AppFilesView: View {
     init(app: InstalledApp, reload: @escaping () async -> Void) {
         self.app = app
         self.reload = reload
-        _model = State(initialValue: ReviewModel(source: "Uninstaller") {
+        _model = State(initialValue: ReviewModel(source: "Uninstaller", suggestion: .everything) {
             let files = await AppInventory(exclusions: Preference.exclusions).files(of: app)
             guard !files.isEmpty else { return [] }
             return [ScanGroup(id: app.id, title: app.name, detail: "Version \(app.version ?? "unknown"), \(app.bundleID)",
@@ -82,10 +84,6 @@ struct AppFilesView: View {
 
     var body: some View {
         ReviewScreen(model: model, emptyTitle: "App Removed",
-                     emptyDetail: "\(app.name) and the files you selected are in the Trash.")
-            .task {
-                await model.scanIfNeeded()
-                model.selection = Set(model.groups.flatMap(\.items).map(\.path))
-            }
+                     emptyDetail: "\(app.name) and the files you selected are in the Trash.", isNarrow: true)
     }
 }

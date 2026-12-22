@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Part of Clearsill.
 //
-// Draws the app icon, an open window above a sill, at every size macOS needs.
+// Draws the app icon, a chart of dots standing on a sill, at every size macOS needs.
 // Usage: swift scripts/make-icon.swift <output.iconset>
 
 import AppKit
@@ -14,36 +14,20 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
 /// Draws on a 1024-point canvas with the origin at the bottom left.
 func draw() {
     let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 186, yRadius: 186)
-    NSGradient(colors: [color(0x0B5FC4), color(0x2FA8E8), color(0x9BE3F2)])!.draw(in: tile, angle: 90)
-    tile.addClip()
+    NSGradient(colors: [color(0x050505), color(0x2A2A2A)])!.draw(in: tile, angle: 90)
 
-    // The sun, seen partly through the pane.
-    NSGradient(colors: [color(0xFFF3C4), color(0xFFB648)])!
-        .draw(in: NSBezierPath(ovalIn: NSRect(x: 540, y: 520, width: 250, height: 250)), angle: -90)
-
-    // The window: two panes of glass in a pale frame.
-    let frame = NSBezierPath(roundedRect: NSRect(x: 262, y: 318, width: 500, height: 480), xRadius: 56, yRadius: 56)
-    for x in [286.0, 524.0] {
-        let pane = NSBezierPath(roundedRect: NSRect(x: x, y: 342, width: 214, height: 432), xRadius: 34, yRadius: 34)
-        NSGradient(colors: [color(0xFFFFFF, 0.16), color(0xFFFFFF, 0.5)])!.draw(in: pane, angle: 65)
+    // Columns of dots. The coloured ones are in use, and the grey ones are free.
+    let columns: [(color: UInt32, used: Int)] = [(0x338CED, 4), (0xE24D8B, 2), (0xE76624, 5), (0x00A888, 3), (0xD28E05, 1)]
+    for (x, column) in columns.enumerated() {
+        for y in 0..<5 {
+            (y < column.used ? color(column.color) : color(0xFFFFFF, 0.16)).setFill()
+            NSBezierPath(ovalIn: NSRect(x: 249 + x * 111, y: 344 + y * 98, width: 82, height: 82)).fill()
+        }
     }
-    color(0xFFFFFF, 0.95).setStroke()
-    frame.lineWidth = 30
-    frame.stroke()
-    let bar = NSBezierPath()
-    bar.move(to: NSPoint(x: 512, y: 330))
-    bar.line(to: NSPoint(x: 512, y: 786))
-    bar.lineWidth = 24
-    bar.stroke()
 
-    // The sill, with a soft shadow below it.
-    let shadow = NSShadow()
-    shadow.shadowColor = color(0x06356F, 0.45)
-    shadow.shadowBlurRadius = 34
-    shadow.shadowOffset = NSSize(width: 0, height: -14)
-    shadow.set()
+    // The sill.
     color(0xFFFFFF).setFill()
-    NSBezierPath(roundedRect: NSRect(x: 196, y: 250, width: 632, height: 72), xRadius: 36, yRadius: 36).fill()
+    NSBezierPath(roundedRect: NSRect(x: 212, y: 236, width: 600, height: 64), xRadius: 32, yRadius: 32).fill()
 }
 
 let output = URL(filePath: CommandLine.arguments[1])

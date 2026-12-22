@@ -10,6 +10,7 @@ struct StorageMapScreen: View {
     @State private var entries: [StorageEntry]?
     /// Folders measured earlier, so that going back is instant.
     @State private var cache: [String: [StorageEntry]] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,12 +20,16 @@ struct StorageMapScreen: View {
                     ContentUnavailableView("Nothing to Show", systemImage: "folder",
                                            description: Text("The folder is empty, or macOS did not allow access to it."))
                 } else {
-                    TreemapView(entries: entries) { trail.append($0.path) }.padding(12)
+                    TreemapView(entries: entries) { trail.append($0.path) }
+                        .padding(.horizontal, 24).padding(.bottom, 24)
+                        .id(trail)
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity))
                 }
             } else {
-                ProgressView("Measuring…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                DotLoader(title: "Measuring…").transition(.opacity)
             }
         }
+        .animation(.smooth(duration: 0.35), value: entries)
         .task(id: trail) { await load(trail[trail.count - 1]) }
         .toolbar {
             Button("Measure Again", systemImage: "arrow.clockwise") {
@@ -61,11 +66,13 @@ struct TrailBar: View {
                 .lineLimit(1)
             }
             Spacer()
-            if let size { Text(size.byteText).monospacedDigit().foregroundStyle(.secondary) }
+            if let size { SizeText(bytes: size, size: 24) }
             Button("Show in Finder", systemImage: "arrow.up.forward.square") { reveal(trail[trail.count - 1]) }
                 .labelStyle(.iconOnly).buttonStyle(.plain)
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
+        .font(.title3)
+        .frame(minHeight: 34)
+        .padding(.horizontal, 28).padding(.vertical, 14)
     }
 }
 
@@ -79,41 +86,55 @@ struct TreemapView: View {
         GeometryReader { geometry in
             let shown = Array(entries.prefix(Self.limit))
             let frames = Treemap.layout(shown.map { Double($0.size) }, in: CGRect(origin: .zero, size: geometry.size))
-            let largest = shown.first?.size ?? 1
-            ForEach(Array(zip(shown, frames)), id: \.0.id) { entry, frame in
-                TreemapTile(entry: entry, strength: Double(entry.size) / Double(largest), size: frame.size) {
+            ForEach(Array(zip(shown.indices, frames)), id: \.0) { index, frame in
+                let entry = shown[index]
+                TreemapTile(entry: entry, slot: index < Theme.seriesCount ? index : nil, size: frame.size) {
                     if entry.isFolder { open(entry) } else { reveal(entry.path) }
                 }
-                .frame(width: max(0, frame.width - 3), height: max(0, frame.height - 3))
+                .frame(width: max(0, frame.width - 4), height: max(0, frame.height - 4))
+                .entrance(index)
                 .offset(x: frame.minX, y: frame.minY)
             }
         }
     }
 }
 
+/// One area of the map. The largest areas have a colour each, and the rest are grey.
 struct TreemapTile: View {
     let entry: StorageEntry
-    let strength: Double
+    let slot: Int?
     let size: CGSize
     let action: () -> Void
+    @State private var isHovered = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: min(10, min(size.width, size.height) / 4), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: min(16, min(size.width, size.height) / 4), style: .continuous)
+        let isLarge = size.width > 220 && size.height > 150
         Button(action: action) {
-            shape.fill((entry.isFolder ? Color.blue : .orange).opacity(0.18 + 0.32 * strength.squareRoot()))
+            shape.fill(slot == nil ? Theme.emptyDot : Theme.color(slot))
+                .overlay(shape.fill(.white.opacity(isHovered ? 0.16 : 0)))
                 .overlay(alignment: .topLeading) {
-                    if size.width > 70, size.height > 36 {
+                    if size.width > 74, size.height > 44 {
                         VStack(alignment: .leading, spacing: 1) {
-                            Label(entry.name, systemImage: entry.isFolder ? "folder.fill" : "doc.fill")
-                                .font(.callout.weight(.medium)).lineLimit(1)
-                            Text(entry.size.byteText).font(.caption).monospacedDigit()
+                            Text(entry.name).font(isLarge ? .title2.weight(.semibold) : .callout.weight(.semibold)).lineLimit(1)
+                            Text(entry.size.byteText).font(isLarge ? .title3 : .caption).monospacedDigit()
                         }
-                        .padding(8)
+                        .foregroundStyle(Theme.text(on: slot))
+                        .padding(isLarge ? 16 : 9)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if isLarge {
+                        Image(systemName: entry.isFolder ? "arrow.down.right.and.arrow.up.left" : "magnifyingglass")
+                            .font(.title3.weight(.semibold)).foregroundStyle(Theme.text(on: slot))
+                            .opacity(isHovered ? 1 : 0).padding(16)
                     }
                 }
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.smooth(duration: 0.18), value: isHovered)
         .help("\(entry.name), \(entry.size.byteText)")
         .accessibilityLabel("\(entry.name), \(entry.size.byteText)")
         .contextMenu { Button("Show in Finder") { reveal(entry.path) } }

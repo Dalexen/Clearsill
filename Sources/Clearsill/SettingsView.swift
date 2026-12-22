@@ -18,11 +18,16 @@ struct SettingsView: View {
 
 struct GeneralSettings: View {
     @AppStorage(Preference.showsMenuBarItem) private var showsMenuBarItem = true
+    @AppStorage(Preference.appearance) private var appearance = Appearance.system
     @AppStorage(Preference.projectAgeInDays) private var projectAge = 30
     @AppStorage(Preference.largeFileMegabytes) private var largeFileSize = 100
 
     var body: some View {
         Form {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
             Toggle("Show Clearsill in the menu bar", isOn: $showsMenuBarItem)
             Picker("List project builds untouched for", selection: $projectAge) {
                 ForEach([14, 30, 90, 180], id: \.self) { Text("\($0) days").tag($0) }
@@ -117,7 +122,7 @@ struct Credit: Identifiable {
     var url: URL { URL(string: "https://github.com/" + name)! }
 
     static let all = [
-        Credit(name: "Lunarion31/Sweep", licence: "GPL-3.0", use: "Project build folder rules"),
+        Credit(name: "Lunarion31/Sweep", licence: "GPL-3.0", use: "Project build folder rules, inspiration for the dot charts"),
         Credit(name: "tw93/Mole", licence: "GPL-3.0", use: "Protected security app identifiers"),
         Credit(name: "iliyami/MacSai", licence: "BSD 3-Clause", use: "Treemap layout, safety approach"),
         Credit(name: "yagcioglutoprak/dusty", licence: "MIT", use: "Cleanup locations, safety approach, memory by app"),
@@ -136,29 +141,31 @@ struct MenuBarView: View {
     @State private var memory: MemoryUsage?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             if let space {
-                Gauge(value: Double(space.used), in: 0...Double(max(1, space.total))) {
-                    Text("Storage")
-                } currentValueLabel: { Text("\(space.available.byteText) available") }
+                VStack(alignment: .leading, spacing: 8) {
+                    SizeText(bytes: space.available, size: 30)
+                    Text("free of \(space.total.byteText)").font(.callout).foregroundStyle(.secondary)
+                    DotField(segments: [DotSegment(id: "used", color: .primary, fraction: space.fraction)], rows: 5, pitch: 9)
+                }
             }
             if let memory {
-                Gauge(value: memory.fraction) { Text("Memory") } currentValueLabel: {
-                    Text("\(memory.used.formatted(.byteCount(style: .memory))) in use")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(memory.used.formatted(.byteCount(style: .memory))) of memory in use").font(.callout).monospacedDigit()
+                    DotField(segments: [DotSegment(id: "used", color: Theme.color(0), fraction: memory.fraction)], rows: 2, pitch: 9)
                 }
             }
             HStack {
                 Button("Open Clearsill") {
                     openWindow(id: "main")
                     NSApp.activate()
-                }.prominentGlassButton()
+                }.buttonStyle(InkButtonStyle())
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.glassButton()
             }
         }
-        .gaugeStyle(.accessoryLinearCapacity)
         .padding(16)
-        .frame(width: 290)
+        .frame(width: 300)
         .onAppear {
             space = .current()
             memory = .current()
