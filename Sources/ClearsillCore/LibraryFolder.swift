@@ -51,7 +51,7 @@ enum LibraryFolder: String, CaseIterable, Sendable {
 
     /// Whether an item with this name belongs to the given app.
     func owns(_ name: String, bundleID: String?, appName: String?) -> Bool {
-        guard let identifier = identifier(from: name) else { return false }
+        guard let identifier = self.identifier(from: name) else { return false }
         switch self {
         case .groupContainers, .launchAgents:
             return NameMatching.containsBundle(identifier, bundleID)

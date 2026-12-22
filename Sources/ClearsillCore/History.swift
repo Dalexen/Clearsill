@@ -62,7 +62,7 @@ public actor History {
     /// stays in the Trash and is returned.
     @discardableResult
     public func restore(_ id: RemovalRecord.ID) throws -> [RemovedItem] {
-        var records = records()
+        var records = self.records()
         guard let index = records.firstIndex(where: { $0.id == id }) else { return [] }
         let remaining = records[index].items.filter { !restore($0) }
         if remaining.isEmpty { records.remove(at: index) } else { records[index].items = remaining }

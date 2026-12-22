@@ -18,9 +18,9 @@ public struct JunkScanner: Sendable {
     /// Items are checked against the safety policy here as well as at removal, so
     /// the user is not shown anything that would later be refused.
     public func scanCatalog() async -> [ScanGroup] {
-        let items = await CleanupCatalog.all.concurrentMap { target in (target, items(for: target)) }
+        let results = await CleanupCatalog.all.concurrentMap { target in (target, items(for: target)) }
         return CleanupTarget.Category.allCases.compactMap { category in
-            let found = items.filter { $0.0.category == category }.flatMap(\.1)
+            let found = results.filter { $0.0.category == category }.flatMap(\.1)
             guard !found.isEmpty else { return nil }
             return ScanGroup(id: category.rawValue, title: category.title, detail: category.detail,
                              symbol: category.symbol, items: found)

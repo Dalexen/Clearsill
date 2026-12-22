@@ -9,12 +9,13 @@ jobs:
   test:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: swift test
   package:
     runs-on: macos-26
     strategy:
+      fail-fast: false
       matrix: { arch: [arm64, x86_64] }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: scripts/package.sh ${{ matrix.arch }}
